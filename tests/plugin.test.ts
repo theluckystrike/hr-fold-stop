@@ -20,6 +20,17 @@ describe('HrFoldStopPlugin', () => {
 	it('repairs bad saved settings', () => {
 		expect(normalizeSettings({ enabled: 5 as never })).toEqual(DEFAULT_SETTINGS);
 		expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
+		expect(normalizeSettings([] as never)).toEqual(DEFAULT_SETTINGS);
+		expect(normalizeSettings('corrupt' as never)).toEqual(DEFAULT_SETTINGS);
+	});
+
+	it('clears tracked state on onunload', () => {
+		const app = App.createConfigured__({ files: { 'A.md': '# A' } });
+		const plugin = new HrFoldStopPlugin(app as never, manifest as never);
+		plugin.restoredNotes.add('A.md');
+		plugin.onunload();
+		expect(plugin.restoredNotes.size).toBe(0);
+		expect(plugin.editorViews.size).toBe(0);
 	});
 
 	it('turns end markers on by default and keeps a saved off value', () => {

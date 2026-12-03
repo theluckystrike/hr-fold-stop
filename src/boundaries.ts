@@ -104,7 +104,12 @@ function wholeLines(changes: readonly ChangedRange[], starts: number[], lineAt: 
 		const last = out[out.length - 1];
 		if (last && range.fromB <= last.toB) {
 			out.pop();
-			range = { fromA: last.fromA, toA: range.toA, fromB: last.fromB, toB: range.toB };
+			range = {
+				fromA: last.fromA,
+				toA: Math.max(last.toA, range.toA),
+				fromB: last.fromB,
+				toB: Math.max(last.toB, range.toB),
+			};
 		}
 		out.push(range);
 	}
@@ -116,6 +121,8 @@ function wholeLines(changes: readonly ChangedRange[], starts: number[], lineAt: 
  * or, when end markers are on, a marker whose level is at or above the heading level.
  */
 export function foldStopLine(scan: ScanLine[], headingIndex: number, level: number, endMarkers = true): number | null {
+	if (!Number.isInteger(headingIndex) || headingIndex < 0 || headingIndex >= scan.length) return null;
+	if (!Number.isFinite(level) || level < 1) return null;
 	for (let k = headingIndex + 1; k < scan.length; k++) {
 		const line = scan[k]!;
 		if (line.kind === 'rule' || ((line.kind === 'heading' || (endMarkers && line.kind === 'marker')) && line.level <= level)) return k;
@@ -126,6 +133,9 @@ export function foldStopLine(scan: ScanLine[], headingIndex: number, level: numb
 export type StopKind = 'heading' | 'rule' | 'marker';
 
 export function foldStopForText(text: string, headingLine: number, level: number, endMarkers = true): { stop: number | null; kind: StopKind | null } {
+	if (!Number.isInteger(headingLine) || headingLine < 1 || !Number.isFinite(level) || level < 1) {
+		return { stop: null, kind: null };
+	}
 	const scan = scanTopLevel(text);
 	const index = headingLine - 1;
 	if (scan[index]?.kind !== 'heading') return { stop: null, kind: null };

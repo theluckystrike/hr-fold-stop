@@ -46,10 +46,10 @@ export function foldStopExtension(getConfig: (path: string) => FoldStopConfig, v
 		if (!config.enabled || !effectiveRuleForPath(config.rule, path, config.noteOverride).active) return null;
 		const scan = state.field(scanField).scan;
 		const headingIndex = state.doc.lineAt(lineStart).number - 1;
-		const heading = scan[headingIndex]!;
-		if (heading.kind !== 'heading') return null;
+		const heading = scan[headingIndex];
+		if (!heading || heading.kind !== 'heading') return null;
 		const stop = foldStopLine(scan, headingIndex, heading.level, config.endMarkers);
-		if (stop === null) return null;
+		if (stop === null || stop + 1 > state.doc.lines) return null;
 		// Start on the heading line, so native controls find and unfold the range.
 		// Keep the newline before the boundary outside the range.
 		const to = state.doc.line(stop + 1).from - 1;
@@ -71,11 +71,12 @@ export function foldStopExtension(getConfig: (path: string) => FoldStopConfig, v
 		let changed = false;
 		const effects = tr.effects.flatMap(effect => {
 			if (!effect.is(foldEffect)) return [effect];
+			if (effect.value.from < 0 || effect.value.from > tr.newDoc.length) return [effect];
 			const line = tr.newDoc.lineAt(effect.value.from);
-			const heading = scan[line.number - 1]!;
-			if (heading.kind !== 'heading') return [effect];
+			const heading = scan[line.number - 1];
+			if (!heading || heading.kind !== 'heading') return [effect];
 			const stop = foldStopLine(scan, heading.i, heading.level, config.endMarkers);
-			if (stop === null) return [effect];
+			if (stop === null || stop + 1 > tr.newDoc.lines) return [effect];
 			const to = tr.newDoc.line(stop + 1).from - 1;
 			if (effect.value.to <= to) return [effect];
 			changed = true;

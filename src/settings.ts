@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: HrFoldStopSettings = {
 
 /** Fills gaps and drops bad values from saved data, so old or hand-edited data.json never breaks the plugin. */
 export function normalizeSettings(saved: Partial<HrFoldStopSettings> | null | undefined): HrFoldStopSettings {
-	const s = saved ?? {};
+	const s: Partial<HrFoldStopSettings> = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
 	return {
 		enabled: typeof s.enabled === 'boolean' ? s.enabled : DEFAULT_SETTINGS.enabled,
 		endMarkers: typeof s.endMarkers === 'boolean' ? s.endMarkers : DEFAULT_SETTINGS.endMarkers,

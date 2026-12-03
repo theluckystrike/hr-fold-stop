@@ -98,6 +98,11 @@ export default class HrFoldStopPlugin extends Plugin {
 		this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
 			if (this.restoredNotes.delete(oldPath)) this.restoredNotes.add(file.path);
 			this.noteOverrides.delete(oldPath);
+			this.settingTab?.refreshEffectiveRule();
+		}));
+		this.registerEvent(this.app.vault.on('delete', (file) => {
+			this.restoredNotes.delete(file.path);
+			this.noteOverrides.delete(file.path);
 		}));
 		this.registerEvent(this.app.workspace.on('file-open', () => this.settingTab?.refreshEffectiveRule()));
 
@@ -111,6 +116,10 @@ export default class HrFoldStopPlugin extends Plugin {
 		this.removeProListener?.();
 		this.removeProListener = null;
 		for (const view of this.editorViews) expandFolds(view);
+		this.editorViews.clear();
+		this.noteOverrides.clear();
+		this.restoredNotes.clear();
+		this.settingTab = null;
 		resetPro();
 	}
 

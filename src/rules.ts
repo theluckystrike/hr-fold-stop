@@ -32,15 +32,27 @@ export interface RuleDecision {
 	noteValue: boolean | null;
 }
 
+/** Normalizes a vault folder or file path: converts backslashes, collapses slashes, and trims leading/trailing slashes. */
+export function normalizeFolderPath(raw: string): string {
+	return raw.trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+}
+
 function longestMatch(folders: FolderRuleEntry[], path: string): FolderRuleEntry | null {
-	const lower = path;
+	if (!Array.isArray(folders) || typeof path !== 'string') return null;
+	const normalizedPath = normalizeFolderPath(path);
+	if (!normalizedPath) return null;
 	let best: FolderRuleEntry | null = null;
+	let bestLen = -1;
 	for (const f of folders) {
-		const folder = f.folder.trim().replace(/\/+$/, '');
+		if (!f || typeof f.folder !== 'string') continue;
+		const folder = normalizeFolderPath(f.folder);
 		if (folder === '') continue; // empty folder matches nothing; the vault toggle is the global switch
 		const prefix = folder + '/';
-		if (lower === folder || lower.startsWith(prefix)) {
-			if (best === null || f.folder.length > best.folder.length) best = f;
+		if (normalizedPath === folder || normalizedPath.startsWith(prefix)) {
+			if (folder.length > bestLen) {
+				best = f;
+				bestLen = folder.length;
+			}
 		}
 	}
 	return best;
@@ -67,7 +79,7 @@ export function normalizeFolders(saved: unknown): FolderRuleEntry[] {
 	for (const raw of saved) {
 		if (!raw || typeof raw !== 'object') continue;
 		if (typeof (raw as FolderRuleEntry).folder !== 'string') continue;
-		const folder = (raw as FolderRuleEntry).folder.trim().replace(/\/+$/, '');
+		const folder = normalizeFolderPath((raw as FolderRuleEntry).folder);
 		if (folder === '') continue;
 		if (typeof (raw as FolderRuleEntry).enabled !== 'boolean') continue;
 		out.push({ folder, enabled: (raw as FolderRuleEntry).enabled });

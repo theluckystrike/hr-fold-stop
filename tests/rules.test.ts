@@ -55,4 +55,22 @@ describe('effectiveRuleForPath', () => {
 	it('a non-Boolean override is ignored', () => {
 		expect(effectiveRuleForPath({ vaultEnabled: true, folders: [], overrideProperty: 'x' }, 'A.md', undefined).active).toBe(true);
 	});
+
+	it('compares normalized folder length so trailing slashes cannot beat a deeper folder', () => {
+		const folders = [
+			{ folder: 'Archive////////', enabled: false },
+			{ folder: 'Archive/Active', enabled: true },
+		];
+		const r = effectiveRuleForPath({ vaultEnabled: false, folders, overrideProperty: '' }, 'Archive/Active/Note.md', undefined);
+		expect(r.active).toBe(true);
+		expect(r.folder?.folder).toBe('Archive/Active');
+	});
+
+	it('normalizes backslashes and leading slashes in folder rules and note paths', () => {
+		const folders = normalizeFolders([{ folder: '/Archive\\Active//', enabled: false }]);
+		expect(folders).toEqual([{ folder: 'Archive/Active', enabled: false }]);
+		const r = effectiveRuleForPath({ vaultEnabled: true, folders, overrideProperty: '' }, '\\Archive\\Active\\Note.md', undefined);
+		expect(r.active).toBe(false);
+		expect(r.source).toBe('folder');
+	});
 });

@@ -1,7 +1,7 @@
 // Unit tests for the pure boundary logic. The acceptance cases from the spec become golden vectors
 // in packages/spec/vectors/hr-fold-stop.json, and this suite mirrors them.
 import { describe, expect, it } from 'vitest';
-import { foldStopLine, scanTopLevel } from '../src/boundaries';
+import { foldStopForText, foldStopLine, scanTopLevel } from '../src/boundaries';
 
 function stopFor(doc: string, headingLineNumber: number): number | null {
 	const lines = scanTopLevel(doc);
@@ -89,5 +89,21 @@ describe('foldStopLine', () => {
 	it('case 8: no rule and no next heading means no custom fold', () => {
 		const doc = '# A\nBody';
 		expect(stopFor(doc, 1)).toBeNull();
+	});
+
+	it('guards out-of-range, negative, and NaN inputs safely', () => {
+		const scan = scanTopLevel('# A\nBody\n---\nTail');
+		expect(foldStopLine(scan, -2, 1)).toBeNull();
+		expect(foldStopLine(scan, 99, 1)).toBeNull();
+		expect(foldStopLine(scan, Number.NaN, 1)).toBeNull();
+		expect(foldStopLine(scan, 0, Number.NaN)).toBeNull();
+		expect(foldStopLine(scan, 0, 0)).toBeNull();
+		expect(foldStopForText('# A\nBody\n---\nTail', 0, 1)).toEqual({ stop: null, kind: null });
+		expect(foldStopForText('# A\nBody\n---\nTail', Number.NaN, 1)).toEqual({ stop: null, kind: null });
+	});
+
+	it('handles CRLF line endings with frontmatter and horizontal rules', () => {
+		const doc = '---\r\ntags: [test]\r\n---\r\n# A\r\nBody\r\n\r\n---\r\nTail';
+		expect(foldStopForText(doc, 4, 1)).toEqual({ stop: 7, kind: 'rule' });
 	});
 });
