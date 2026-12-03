@@ -24,7 +24,7 @@ export const SPONSORS: SponsorsConfig = {
 
 export const PRO_UI = {
 	proSummary: 'Pro adds folder rules that turn Fold Stop on or off per folder, and a note property that overrides a folder rule.',
-	priceText: 'Sponsor $5 a month, or $15 once. When you have paid $15 in total, Pro stays on.',
+	priceText: 'Sponsor $29 once or $9 a month. When you have paid $29 in total, Pro stays on.',
 };
 
 /** First sentences of the Pro gates. showProNotice adds the next step for this user. */
