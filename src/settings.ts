@@ -72,7 +72,16 @@ export class HrFoldStopSettingTab extends PluginSettingTab {
 				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
 				render: (setting: Setting) => {
 					setting.settingEl.empty();
-					renderProValueCard(setting.settingEl, { pluginId: 'hr-fold-stop', surface: 'settings', detail: PRO_UI.proSummary });
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'hr-fold-stop',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Per-folder rules that turn Fold Stop on or off by vault path',
+							'Per-note frontmatter override property that takes priority over folder rules',
+							'Live effective-rule inspector showing which rule applies to the active note',
+						],
+					});
 				},
 			},
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
