@@ -173,9 +173,14 @@ export default class HrFoldStopPlugin extends Plugin {
 		const prop = this.settings.overrideProperty.trim() || 'fold-stop';
 		const current = this.noteOverrideFor(file.path);
 		const next = current === undefined ? !this.settings.enabled : !current;
-		await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-			fm[prop] = next;
-		});
+		try {
+			await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+				fm[prop] = next;
+			});
+		} catch {
+			new Notice(`Could not update ${prop} on ${file.basename}.`);
+			return null;
+		}
 		this.noteOverrides.set(file.path, next);
 		this.reconfigure();
 		this.settingTab?.refreshEffectiveRule();

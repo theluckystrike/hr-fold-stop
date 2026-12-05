@@ -91,6 +91,46 @@ it('updates the effective rule row after a folder path changes', () => {
  tab.refreshEffectiveRule();
  expect(setting.descEl.textContent).toContain('off');
  expect(setting.descEl.textContent).toContain('folder Archive');
+ expect(setting.descEl.getAttribute('role')).toBe('status');
+ expect(setting.descEl.getAttribute('aria-live')).toBe('polite');
  cleanup?.();
+ vi.restoreAllMocks();
+});
+
+it('adds accessible aria-labels to folder rule and override settings controls', () => {
+ const app = App.createConfigured__({ files: { 'Archive/A.md': '# A' } });
+ const plugin = new HrFoldStopPlugin(app as never, manifest as never);
+ plugin.settings.folders = [{ folder: 'Archive', enabled: true }];
+ const tab = new HrFoldStopSettingTab(app as never, plugin);
+ const defs = tab.getSettingDefinitions();
+
+ const addRow = defs.find(item => 'name' in item && item.name === 'Folder rules (Pro)');
+ const addSetting = new Setting(document.createElement('div'));
+ if (!addRow || !('render' in addRow) || !addRow.render) throw new Error('Missing Folder rules row');
+ addRow.render(addSetting, {} as never);
+ expect(addSetting.controlEl.querySelector('button')?.getAttribute('aria-label')).toBe('Add folder rule');
+
+ const folderRow = defs.find(item => 'name' in item && item.name === 'Folder 1 (Pro)');
+ const folderSetting = new Setting(document.createElement('div'));
+ if (!folderRow || !('render' in folderRow) || !folderRow.render) throw new Error('Missing Folder 1 row');
+ folderRow.render(folderSetting, {} as never);
+ expect(folderSetting.controlEl.querySelector('input')?.getAttribute('aria-label')).toBe('Folder 1 path');
+ expect(folderSetting.controlEl.querySelector('[aria-label="Enable Fold Stop for folder 1"]')).not.toBeNull();
+ expect(folderSetting.controlEl.querySelector('button')?.getAttribute('aria-label')).toBe('Remove folder 1 rule');
+
+ const overrideRow = defs.find(item => 'name' in item && item.name === 'Override property (Pro)');
+ const overrideSetting = new Setting(document.createElement('div'));
+ if (!overrideRow || !('render' in overrideRow) || !overrideRow.render) throw new Error('Missing Override property row');
+ overrideRow.render(overrideSetting, {} as never);
+ expect(overrideSetting.controlEl.querySelector('input')?.getAttribute('aria-label')).toBe('Override property name');
+});
+
+it('handles processFrontMatter errors gracefully in toggleNoteOverride', async () => {
+ const app = App.createConfigured__({ files: { 'Archive/Note.md': '# Note' } });
+ const plugin = new HrFoldStopPlugin(app as never, manifest as never);
+ const file = app.vault.getFileByPath('Archive/Note.md')!;
+ bindPro({ isPro: () => true, onChange: () => () => {} } as never);
+ vi.spyOn(app.fileManager, 'processFrontMatter').mockRejectedValue(new Error('Invalid YAML'));
+ expect(await plugin.toggleNoteOverride(file as never)).toBeNull();
  vi.restoreAllMocks();
 });
