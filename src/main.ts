@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import type { SponsorsManager } from './license/index';
 import { createGitHubSponsors } from './license/github-obsidian';
 import { PRO_FOLDERS, PRO_OVERRIDE, SPONSORS, bindPro, isPro, onProChange, proNotice, resetPro } from './pro';
+import { normalizeFolderPath } from './rules';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
 import { setupHello } from './hello/index';
@@ -137,12 +138,13 @@ export default class HrFoldStopPlugin extends Plugin {
 
 	/** Pro note override: true, false, or undefined when the note has no valid value. */
 	noteOverrideFor(path: string): boolean | undefined {
-		if (!isPro() || !this.settings.overrideProperty) return undefined;
+		const prop = this.settings.overrideProperty.trim();
+		if (!isPro() || !prop) return undefined;
 		const file = this.app.vault.getFileByPath(path);
 		if (!file) return undefined;
 		const cache = this.app.metadataCache.getFileCache(file);
 		const frontmatter: Record<string, unknown> | undefined = cache?.frontmatter;
-		const value: unknown = frontmatter?.[this.settings.overrideProperty];
+		const value: unknown = frontmatter?.[prop];
 		return typeof value === 'boolean' ? value : undefined;
 	}
 
@@ -152,12 +154,19 @@ export default class HrFoldStopPlugin extends Plugin {
 			proNotice(PRO_FOLDERS, 'folder-rules');
 			return null;
 		}
-		const folder = folderPath.trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
-		if (!folder) return null;
-		const existing = this.settings.folders.find((rule) => rule.folder === folder);
+		const folder = normalizeFolderPath(folderPath);
+		if (!folder) {
+			new Notice('Cannot set a folder rule for the vault root.');
+			return null;
+		}
+		const existing = this.settings.folders.find((rule) => normalizeFolderPath(rule.folder) === folder);
 		const next = existing ? !existing.enabled : !this.settings.enabled;
-		if (existing) existing.enabled = next;
-		else this.settings.folders.push({ folder, enabled: next });
+		if (existing) {
+			existing.folder = folder;
+			existing.enabled = next;
+		} else {
+			this.settings.folders.push({ folder, enabled: next });
+		}
 		await this.saveSettings();
 		this.settingTab?.update();
 		new Notice(`Fold Stop ${next ? 'on' : 'off'} for folder ${folder}.`);

@@ -134,3 +134,19 @@ it('handles processFrontMatter errors gracefully in toggleNoteOverride', async (
  expect(await plugin.toggleNoteOverride(file as never)).toBeNull();
  vi.restoreAllMocks();
 });
+
+it('trims overrideProperty in noteOverrideFor and deduplicates normalized folder rules in toggleFolderRule', async () => {
+ const app = App.createConfigured__({ files: { 'Archive/Note.md': '---\nfold-stop: false\n---\n# Note' } });
+ const plugin = new HrFoldStopPlugin(app as never, manifest as never);
+ bindPro({ isPro: () => true, onChange: () => () => {} } as never);
+ vi.spyOn(app.metadataCache, 'getFileCache').mockReturnValue({ frontmatter: { 'fold-stop': false } } as never);
+
+ plugin.settings.overrideProperty = '  fold-stop  ';
+ expect(plugin.noteOverrideFor('Archive/Note.md')).toBe(false);
+
+ plugin.settings.folders = [{ folder: '/Archive//', enabled: true }];
+ expect(await plugin.toggleFolderRule('Archive\\')).toBe(false);
+ expect(plugin.settings.folders).toEqual([{ folder: 'Archive', enabled: false }]);
+ expect(await plugin.toggleFolderRule('///')).toBeNull();
+ vi.restoreAllMocks();
+});

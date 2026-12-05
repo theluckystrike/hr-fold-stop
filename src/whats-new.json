@@ -1,9 +1,9 @@
 {
 	"id": "hr-fold-stop",
 	"name": "Fold Stop",
-	"version": "1.2.12",
+	"version": "1.2.13",
 	"changes": [
-		"Added accessible labels to folder and override settings, live status announcements for the effective rule inspector, and safer frontmatter error handling."
+		"Normalized folder rule matching in toggleFolderRule to avoid duplicates, trimmed override property lookups, and added Notice feedback when toggling on the vault root."
 	],
 	"tip": "Run Restore normal folding in this note to unfold the active note and use normal folding again.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Fold Stop is one of over 100 small plugins that I make. Thank you for keeping it in your editor.",
